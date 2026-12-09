@@ -531,7 +531,27 @@ DataArray(char, byte_1DE4664, 0x1DE4664, 2);
 DataPointer(void*, off_1DE95E0, 0x1DE95E0);
 #pragma endregion
 
+static constexpr short RougeAquaticMineEvent = 135;
+static FunctionHook<int, int> MiniEventVoiceHook(0x457D20);
+
+static int PlayMiniEventVoice_h(int cueId) {
+	if (MiniEventID == RougeAquaticMineEvent) {
+		switch (cueId) {
+			case 900:
+				return PlayVoice(2, 1835); // "I hate places like this!"
+			case 910:
+				return PlayVoice(2, 1801); // "I must be getting closer!"
+		}
+	}
+
+	return MiniEventVoiceHook.Original(cueId);
+}
+
 void StartingPositions::init() {
+	// The stock mini-event table reserves one unused entry after its 15 scenes.
+	WriteData(&LevelCutscenes[15], LevelCutscene{ LevelIDs_AquaticMine, Characters_Rouge, RougeAquaticMineEvent });
+	WriteData((uint8_t*)0x45893E, static_cast<uint8_t>(LevelCutscenes.size() * sizeof(LevelCutscene)));
+	MiniEventVoiceHook.Hook(PlayMiniEventVoice_h);
 	WriteJump((void*)0x458970, sub_458970); // Mini Event Cutscenes
 	WriteJump((void*)LoadStartPositionPtr, LoadStartPosition_r);
 	WriteJump((void*)0x43DF30, sub_43DF30); // End Positions
@@ -555,7 +575,7 @@ signed int __cdecl sub_458970() {
 		v1 = 0;
 		while (stru_173A808[v1].Level != (signed __int16)CurrentLevel || stru_173A808[v1].Character != v0) {
 			v1++;
-			if (v1 >= 15)
+			if (v1 >= LevelCutscenes.size())
 				return 0;
 		}
 
